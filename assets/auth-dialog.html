@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+</head>
+
+<body>
+    <p id="status">Initializing...</p>
+    <script>
+        Office.onReady(function () {
+            var script = document.createElement("script");
+            script.src = "https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js";
+            script.onload = function () {
+                var msalConfig = {
+                    auth: {
+                        clientId: "fa4e26d4-e6de-4d30-a4d9-2b6da1dc8b8f",
+                        authority: "https://login.microsoftonline.com/consumers",
+                        redirectUri: "https://localhost:3000/assets/auth-dialog.html"
+                    }
+                };
+
+                var msalInstance = new msal.PublicClientApplication(msalConfig);
+
+                msalInstance.initialize().then(function () {
+                    return msalInstance.handleRedirectPromise();
+                }).then(function (result) {
+                    if (result && result.accessToken) {
+                        document.getElementById("status").innerText = "Login successful!";
+                        Office.context.ui.messageParent(JSON.stringify({ token: result.accessToken }));
+                    } else {
+                        document.getElementById("status").innerText = "Redirecting to Microsoft...";
+                        msalInstance.loginRedirect({
+                            scopes: ["Files.Read", "Files.ReadWrite", "Sites.Read.All", "User.Read"]
+                        });
+                    }
+                }).catch(function (err) {
+                    document.getElementById("status").innerText = "Error: " + err.message;
+                    Office.context.ui.messageParent(JSON.stringify({ error: err.message }));
+                });
+            };
+            document.head.appendChild(script);
+        });
+    </script>
+</body>
+
+</html>
